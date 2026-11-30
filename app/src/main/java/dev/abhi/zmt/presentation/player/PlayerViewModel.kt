@@ -132,6 +132,7 @@ class PlayerViewModel @Inject constructor(
     private val playlistImporter: PlaylistImporter,
     private val urlPlaylistResolver: UrlPlaylistResolver,
     private val importedTracks: dev.abhi.zmt.data.repository.ImportedTracksRepository,
+    private val youTubeDLBridge: dev.abhi.zmt.data.remote.youtubedl.YouTubeDLBridge,
 ) : BaseViewModel<DmtAction, DmtState, PlayerEffect>(
     DmtState(
         hasPermission = ContextCompat.checkSelfPermission(
