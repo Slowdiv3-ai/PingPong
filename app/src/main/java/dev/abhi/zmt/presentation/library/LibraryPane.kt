@@ -87,11 +87,13 @@ fun LibraryPane(
                         text = "> youtube music library",
                         style = MaterialTheme.typography.titleMedium,
                         color = TuiBright,
-                        charDelayMs = 18L,
+                        charDelayMs = 42L,
                     )
-                    TuiKey(label = "[ sync ]") { dispatch(DmtAction.RefreshYtHome) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        TuiKey(label = "[ save to yt ]") { dispatch(DmtAction.SaveQueueToYouTube) }
+                        TuiKey(label = "[ sync ]") { dispatch(DmtAction.RefreshYtHome) }
+                    }
                 }
-
                 // Liked Songs Folder Card
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -131,7 +133,7 @@ fun LibraryPane(
                     text = "> saved playlists (${state.ytSavedPlaylists.size})",
                     style = MaterialTheme.typography.titleMedium,
                     color = TuiBright,
-                    charDelayMs = 18L,
+                    charDelayMs = 42L,
                     modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
                 )
             }
@@ -232,7 +234,7 @@ fun LibraryPane(
              text = "> ${state.filtered.size} matches for '${state.query.lowercase()}'",
              style = MaterialTheme.typography.labelSmall,
              color = TuiDim,
-             charDelayMs = 12L,
+             charDelayMs = 42L,
              modifier = Modifier.padding(vertical = 4.dp),
          )
      }
@@ -535,7 +537,7 @@ private val SEARCH_GENRES = listOf(
     "r&b" to "#8B5CF6",
     "rock" to "#EF4444",
     "indie" to "#EC4899",
-    "electronic" to "#06B6D4",
+    "dancehall" to "#06B6D4",
     "lo-fi" to "#6366F1",
     "jazz" to "#D97706",
     "latin" to "#F97316",
