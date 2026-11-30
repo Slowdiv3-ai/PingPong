@@ -392,12 +392,15 @@ suspend fun playlistTracks(browseId: String): List<Track> {
             val remoteLiked = getYtPlaylistDetail("VLLM", "Liked Songs").tracks
             if (remoteLiked.isNotEmpty()) remoteLiked else likedTracks.all()
         }.getOrElse { likedTracks.all() }
-
         val savedPlaylists = mutableListOf<YtHomePlaylist>()
         runCatching {
-            val resp = Innertube.client.post("/youtubei/v1/browse") {
+            val raw = Innertube.client.post("/youtubei/v1/browse") {
                 setBody(BrowseBody(browseId = "FEmusic_liked_playlists"))
-            }.body<BrowseResponse>()
+            }.bodyAsText()
+
+            // Parse via BrowseResponse first
+            val resp = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+                .decodeFromString<BrowseResponse>(raw)
 
             val tabs = resp.contents?.singleColumnBrowseResultsRenderer?.tabs.orEmpty()
             val sections = tabs.firstOrNull()
@@ -418,6 +421,44 @@ suspend fun playlistTracks(browseId: String): List<Track> {
                         savedPlaylists.add(YtHomePlaylist(bId, title, subtitle, thumb))
                     }
                 }
+            }
+
+            // Fallback: FEmusic_liked_playlists often uses gridRenderer or musicShelfRenderer
+            if (savedPlaylists.isEmpty()) {
+                val root = kotlinx.serialization.json.Json.parseToJsonElement(raw)
+                fun collectTwoRow(el: kotlinx.serialization.json.JsonElement) {
+                    when (el) {
+                        is kotlinx.serialization.json.JsonObject -> {
+                            el["musicTwoRowItemRenderer"]?.let { obj ->
+                                val o = obj as? kotlinx.serialization.json.JsonObject ?: return@let
+                                val bId = (((o["navigationEndpoint"] as? kotlinx.serialization.json.JsonObject)
+                                    ?.get("browseEndpoint") as? kotlinx.serialization.json.JsonObject)
+                                    ?.get("browseId") as? kotlinx.serialization.json.JsonPrimitive)?.content
+                                val title = ((((o["title"] as? kotlinx.serialization.json.JsonObject)
+                                    ?.get("runs") as? kotlinx.serialization.json.JsonArray)
+                                    ?.firstOrNull() as? kotlinx.serialization.json.JsonObject)
+                                    ?.get("text") as? kotlinx.serialization.json.JsonPrimitive)?.content
+                                val subtitle = (((o["subtitle"] as? kotlinx.serialization.json.JsonObject)
+                                    ?.get("runs") as? kotlinx.serialization.json.JsonArray)
+                                    ?.mapNotNull { ((it as? kotlinx.serialization.json.JsonObject)?.get("text") as? kotlinx.serialization.json.JsonPrimitive)?.content }
+                                    ?.joinToString("").orEmpty())
+                                val thumb = ((((((o["thumbnailRenderer"] as? kotlinx.serialization.json.JsonObject)
+                                    ?.get("musicThumbnailRenderer") as? kotlinx.serialization.json.JsonObject)
+                                    ?.get("thumbnail") as? kotlinx.serialization.json.JsonObject)
+                                    ?.get("thumbnails") as? kotlinx.serialization.json.JsonArray)
+                                    ?.lastOrNull() as? kotlinx.serialization.json.JsonObject)
+                                    ?.get("url") as? kotlinx.serialization.json.JsonPrimitive)?.content
+                                if (!bId.isNullOrBlank() && bId != "VLLM" && bId != "LM" && !title.isNullOrBlank() && savedPlaylists.none { it.browseId == bId }) {
+                                    savedPlaylists.add(YtHomePlaylist(bId, title, subtitle, thumb))
+                                }
+                            }
+                            el.values.forEach { collectTwoRow(it) }
+                        }
+                        is kotlinx.serialization.json.JsonArray -> el.forEach { collectTwoRow(it) }
+                        else -> Unit
+                    }
+                }
+                collectTwoRow(root)
             }
         }
         return liked to savedPlaylists
