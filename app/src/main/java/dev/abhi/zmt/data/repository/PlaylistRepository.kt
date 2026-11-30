@@ -90,10 +90,23 @@ class PlaylistRepository @Inject constructor(
     }
 
     /** Adds or removes [track] from the liked playlist, returning the new state. */
-    fun toggleLiked(track: Track): Boolean {
+    suspend fun toggleLiked(track: Track): Boolean {
         val path = track.path
         if (path.isEmpty()) return false
         val liked = isLiked(path)
+        
+        // Sync with YouTube Music online if it's a YouTube track and cookies are present
+        if (track.source == TrackSource.YOUTUBE || !track.remoteId.isNullOrBlank()) {
+            val videoId = track.remoteId ?: track.uri.lastPathSegment
+            if (!videoId.isNullOrBlank() && !Innertube.cookie.isNullOrBlank()) {
+                if (liked) {
+                    Innertube.removeLikeTrack(videoId)
+                } else {
+                    Innertube.likeTrack(videoId)
+                }
+            }
+        }
+
         if (liked) {
             removeTrack(LIKED_PLAYLIST, path)
             likedTracks.remove(path)
