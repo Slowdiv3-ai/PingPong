@@ -1,7 +1,7 @@
-
 package dev.abhi.zmt.data.remote.youtube.innertube.requests
 
 import dev.abhi.zmt.data.remote.youtube.innertube.Innertube
+import io.ktor.client.call.body
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import kotlinx.serialization.Serializable
@@ -20,12 +20,14 @@ data class LikeBody(
 @Serializable
 data class CreatePlaylistBody(
     val title: String,
-    val description: String? = null
+    val description: String = "",
+    val privacyStatus: String = "PRIVATE",
+    val videoIds: List<String>? = null
 )
 
 @Serializable
 data class CreatePlaylistResponse(
-    val playlistId: String?
+    val playlistId: String? = null
 )
 
 suspend fun Innertube.likeTrack(videoId: String): Boolean = runCatching {
@@ -40,9 +42,19 @@ suspend fun Innertube.removeLikeTrack(videoId: String): Boolean = runCatching {
     }.status.value in 200..299
 }.getOrDefault(false)
 
-suspend fun Innertube.createYouTubePlaylist(title: String, description: String? = null): String? = runCatching {
+suspend fun Innertube.createYouTubePlaylist(
+    title: String,
+    description: String = "",
+    videoIds: List<String> = emptyList()
+): String? = runCatching {
     val resp = client.post("/youtubei/v1/playlist/create") {
-        setBody(CreatePlaylistBody(title = title, description = description))
+        setBody(
+            CreatePlaylistBody(
+                title = title,
+                description = description,
+                videoIds = videoIds.takeIf { it.isNotEmpty() }
+            )
+        )
     }.body<CreatePlaylistResponse>()
     resp.playlistId
 }.getOrNull()
