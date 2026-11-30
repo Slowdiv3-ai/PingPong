@@ -922,7 +922,7 @@ is DmtAction.DownloadTracks -> {
                 viewModelScope.launch(Dispatchers.IO) {
                     val videoIds = (0 until c.mediaItemCount).mapNotNull { i ->
                         val item = c.getMediaItemAt(i)
-                        item.mediaId?.takeIf { it.length > 5 } ?: item.localConfiguration?.uri?.lastPathSegment
+                        item.localConfiguration?.uri?.lastPathSegment?.takeIf { it.length == 11 } ?: item.mediaId?.takeIf { it.length == 11 }
                     }.distinct()
 
                     if (videoIds.isEmpty()) {
