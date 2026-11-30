@@ -79,15 +79,20 @@ class TrackDownloadManager @Inject constructor(
 
             Log.i(TAG, "URL: ${resolved.url.take(80)}... UA: ${resolved.userAgent}")
 
-            // 2. HTTP request with exact User-Agent from resolver
-            val request = Request.Builder()
+            // 2. HTTP request with exact User-Agent and extra headers from resolver
+            val requestBuilder = Request.Builder()
                 .url(resolved.url)
                 .header("User-Agent", resolved.userAgent)
                 .header("Accept", "*/*")
                 .header("Connection", "keep-alive")
                 .header("Accept-Encoding", "identity")  // don't let OkHttp gzip — we want raw bytes
-                .get()
-                .build()
+
+            resolved.httpHeaders.forEach { (key, value) ->
+                if (!key.equals("User-Agent", ignoreCase = true)) {
+                    requestBuilder.header(key, value)
+                }
+            }
+            val request = requestBuilder.get().build()
 
             val response = client.newCall(request).execute()
             if (!response.isSuccessful) {
@@ -180,25 +185,30 @@ try {
     values.put(android.provider.MediaStore.Audio.Media.IS_PENDING, 0)
     resolver_.update(itemUri, values, null, null)
 
-    // 7. Save matching .lrc sidecar file if lyrics exist
+    // 7. Save matching .lrc sidecar file safely if lyrics exist
     if (!lyricsText.isNullOrBlank()) {
-        val lrcName = "${title} - ${artist}.lrc".replace(Regex("[/\\\\:*?\"<>|]"), "_")
-        val lrcValues = android.content.ContentValues().apply {
-            put(android.provider.MediaStore.Files.FileColumns.DISPLAY_NAME, lrcName)
-            put(android.provider.MediaStore.Files.FileColumns.MIME_TYPE, "text/plain")
-            put(android.provider.MediaStore.Files.FileColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_MUSIC)
-            put(android.provider.MediaStore.Files.FileColumns.IS_PENDING, 1)
-        }
-        val filesUri = android.provider.MediaStore.Files.getContentUri("external")
-        resolver_.insert(filesUri, lrcValues)?.let { lrcUri ->
-            resolver_.openOutputStream(lrcUri)?.use { out ->
-                out.write(lyricsText.toByteArray(Charsets.UTF_8))
+        try {
+            val lrcName = "${title} - ${artist}.lrc".replace(Regex("[/\\\\:*?\"<>|]"), "_")
+            val lrcValues = android.content.ContentValues().apply {
+                put(android.provider.MediaStore.Files.FileColumns.DISPLAY_NAME, lrcName)
+                put(android.provider.MediaStore.Files.FileColumns.MIME_TYPE, "text/plain")
+                put(android.provider.MediaStore.Files.FileColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_MUSIC)
+                put(android.provider.MediaStore.Files.FileColumns.IS_PENDING, 1)
             }
-            lrcValues.clear()
-            lrcValues.put(android.provider.MediaStore.Files.FileColumns.IS_PENDING, 0)
-            resolver_.update(lrcUri, lrcValues, null, null)
+            val filesUri = android.provider.MediaStore.Files.getContentUri("external")
+            resolver_.insert(filesUri, lrcValues)?.let { lrcUri ->
+                resolver_.openOutputStream(lrcUri)?.use { out ->
+                    out.write(lyricsText.toByteArray(Charsets.UTF_8))
+                }
+                lrcValues.clear()
+                lrcValues.put(android.provider.MediaStore.Files.FileColumns.IS_PENDING, 0)
+                resolver_.update(lrcUri, lrcValues, null, null)
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "LRC sidecar save skipped: ${e.message}")
         }
     }
+
     Log.i(TAG, "Saved to Music: $fileName")
     mainProgress(DownloadProgress(bytesDownloaded = totalBytes.coerceAtLeast(0), totalBytes = totalBytes.coerceAtLeast(0), isFinished = true))
 } catch (e: Exception) {
