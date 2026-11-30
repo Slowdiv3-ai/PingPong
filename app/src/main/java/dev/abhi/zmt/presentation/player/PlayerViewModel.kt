@@ -167,6 +167,9 @@ class PlayerViewModel @Inject constructor(
             reduce { it.copy(settings = settings, settingsLoaded = true) }
             if (settings.sourceMode == SourceMode.YOUTUBE) {
                 loadYoutubeHome()
+                scan()
+            } else if (currentState.hasPermission) {
+                scan()
             }
         }
 
@@ -197,7 +200,6 @@ class PlayerViewModel @Inject constructor(
                 .debounce(LIBRARY_SETTLE)
                 .collect { if (currentState.hasPermission) scan() }
         }
-        if (currentState.hasPermission) scan()
         connect()
     }
 
@@ -246,7 +248,7 @@ class PlayerViewModel @Inject constructor(
         val text = "${query} ${track.title} ${track.artist} ${track.album}".lowercase()
         val knownGenres = listOf(
             "afrobeats", "amapiano", "hip hop", "rap", "r&b", "pop", "rock",
-            "indie", "electronic", "edm", "lo-fi", "jazz", "classical",
+            "indie", "electronic", "dancehall", "lo-fi", "jazz", "classical",
             "latin", "reggaeton", "country", "metal", "soul", "chill"
         )
         return knownGenres.firstOrNull { text.contains(it) }?.replace(" ", "-") ?: "music"
