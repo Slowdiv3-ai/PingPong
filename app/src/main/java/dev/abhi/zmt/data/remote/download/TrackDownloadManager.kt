@@ -141,17 +141,21 @@ try {
         }
     }
 
-    // 5. Write MP4/OGG metadata tags directly into tempFile
-    val tagMap = buildMap {
-        put("TITLE", title)
-        if (artist.isNotBlank() && artist != "Unknown Artist") {
-            put("ARTIST", artist)
-            put("ALBUMARTIST", artist)
+        // 5. Write MP4/OGG metadata tags safely into tempFile
+    try {
+        val tagMap = buildMap {
+            put("TITLE", title)
+            if (artist.isNotBlank() && artist != "Unknown Artist") {
+                put("ARTIST", artist)
+                put("ALBUMARTIST", artist)
+            }
+            if (album.isNotBlank()) put("ALBUM", album)
+            if (!lyricsText.isNullOrBlank()) put("LYRICS", lyricsText)
         }
-        if (album.isNotBlank()) put("ALBUM", album)
-        if (!lyricsText.isNullOrBlank()) put("LYRICS", lyricsText)
+        dev.jyotiraditya.metadata.AudioTags.write(tempFile, context.cacheDir, tagMap)
+    } catch (e: Exception) {
+        Log.w(TAG, "Metadata tagging skipped: ${e.message}")
     }
-    dev.jyotiraditya.metadata.AudioTags.write(tempFile, context.cacheDir, tagMap)
 
     // 6. Save tagged audio file into MediaStore.Audio.Media
     val resolver_ = context.contentResolver
