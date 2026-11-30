@@ -919,6 +919,7 @@ is DmtAction.DownloadTracks -> {
 
             is DmtAction.Config -> {
                 val old = currentState.settings
+                dev.abhi.zmt.data.remote.youtube.innertube.Innertube.cookie = intent.settings.youtubeCookie
                 reduce { it.copy(settings = intent.settings) }
                 if (old.librarySort != intent.settings.librarySort) {
                     reduce {
