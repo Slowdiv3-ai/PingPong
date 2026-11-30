@@ -7,7 +7,7 @@ import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import kotlinx.serialization.Serializable
 
-@Serializable data class CreatePlaylistBody(val context: Context = Context.DefaultWeb, val title: String, val description: String = "", val privacyStatus: String = "PRIVATE", val videoIds: List<String> = emptyList())
+@Serializable private data class CreatePlaylistBody(val context: Context = Context.DefaultWeb, val title: String, val description: String = "", val privacyStatus: String = "PRIVATE", val videoIds: List<String> = emptyList())
 
 suspend fun createYouTubePlaylist(title: String, description: String = "", videoIds: List<String> = emptyList()): String? = runCatching {
     val raw = Innertube.client.post("/youtubei/v1/playlist/create") {
