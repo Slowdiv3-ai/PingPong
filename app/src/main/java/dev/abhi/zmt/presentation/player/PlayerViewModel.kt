@@ -910,6 +910,39 @@ is DmtAction.DownloadTracks -> {
 
             DmtAction.SaveQueueAsPlaylist -> saveQueueAsPlaylist()
 
+            DmtAction.SaveQueueToYouTube -> {
+                val c = controller ?: return@onIntent
+                if (c.mediaItemCount == 0) {
+                    notify("queue is empty")
+                    return@onIntent
+                }
+                reduce { it.copy(notice = "saving queue to YouTube Music...") }
+                viewModelScope.launch(Dispatchers.IO) {
+                    val videoIds = (0 until c.mediaItemCount).mapNotNull { i ->
+                        val item = c.getMediaItemAt(i)
+                        item.mediaId?.takeIf { it.length > 5 } ?: item.localConfiguration?.uri?.lastPathSegment
+                    }.distinct()
+
+                    if (videoIds.isEmpty()) {
+                        reduce { it.copy(notice = "no YouTube tracks in queue") }
+                        return@launch
+                    }
+
+                    val playlistTitle = "PingPong Queue - " + SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())
+                    val newPlaylistId = dev.abhi.zmt.data.remote.youtube.innertube.requests.createYouTubePlaylist(
+                        title = playlistTitle,
+                        description = "Exported from PingPong Music Player",
+                        videoIds = videoIds
+                    )
+
+                    if (newPlaylistId != null) {
+                        reduce { it.copy(notice = "saved queue to YouTube Music!") }
+                    } else {
+                        reduce { it.copy(error = "failed to create YouTube playlist") }
+                    }
+                }
+            }
+
             DmtAction.FetchLyrics -> fetchOnlineLyrics()
             is DmtAction.EmbedLyrics -> embedPendingLyrics(intent.granted)
             DmtAction.CycleSleep -> cycleSleep()
