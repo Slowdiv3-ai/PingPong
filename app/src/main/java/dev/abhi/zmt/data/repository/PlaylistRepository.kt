@@ -2,8 +2,12 @@ package dev.abhi.zmt.data.repository
 
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
+import dev.abhi.zmt.data.remote.youtube.innertube.Innertube
+import dev.abhi.zmt.data.remote.youtube.innertube.requests.likeTrack
+import dev.abhi.zmt.data.remote.youtube.innertube.requests.removeLikeTrack
 import dev.abhi.zmt.domain.model.Playlist
 import dev.abhi.zmt.domain.model.Track
+import dev.abhi.zmt.domain.model.TrackSource
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -94,8 +98,7 @@ class PlaylistRepository @Inject constructor(
         val path = track.path
         if (path.isEmpty()) return false
         val liked = isLiked(path)
-        
-        // Sync with YouTube Music online if it's a YouTube track and cookies are present
+
         if (track.source == TrackSource.YOUTUBE || !track.remoteId.isNullOrBlank()) {
             val videoId = track.remoteId ?: track.uri.lastPathSegment
             if (!videoId.isNullOrBlank() && !Innertube.cookie.isNullOrBlank()) {
