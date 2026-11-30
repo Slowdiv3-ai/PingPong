@@ -157,6 +157,9 @@ class PlayerViewModel @Inject constructor(
     private var pendingRestore: Pair<Int, MediaItem>? = null
 
     init {
+        viewModelScope.launch(Dispatchers.IO) {
+            youTubeDLBridge.initialize(context)
+        }
         viewModelScope.launch {
             val settings = preferencesRepository.settings.first()
             dev.abhi.zmt.data.remote.youtube.innertube.Innertube.cookie = settings.youtubeCookie
