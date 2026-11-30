@@ -174,9 +174,9 @@ sealed interface DmtAction {
     data object ToggleLike : DmtAction
     data class PlayNext(val index: Int) : DmtAction
     data class RestoreQueueItem(val index: Int) : DmtAction
-    data object SaveQueueAsPlaylist : DmtAction()
-    data object SaveQueueToYouTube : DmtAction()
-    data object ToggleSelectMode : DmtAction()
+    data object SaveQueueAsPlaylist : DmtAction
+    data object SaveQueueToYouTube : DmtAction
+    data object ToggleSelectMode : DmtAction
     data class ToggleTrackSelect(val trackId: String) : DmtAction
     data object ClearSelection : DmtAction
     data object ShowCreateSelectionSheet : DmtAction
